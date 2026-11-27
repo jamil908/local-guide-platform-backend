@@ -37,6 +37,8 @@ exports.deleteUserService = exports.getAllUsersService = exports.updateUserRoleS
 const bcrypt_1 = require("../../utils/bcrypt");
 const jwt_1 = require("../../utils/jwt");
 const UserModel = __importStar(require("./user.model"));
+const email_1 = require("../../utils/email");
+const emailTemplates_1 = require("../../utils/emailTemplates");
 const registerUser = async (userData) => {
     const existingUser = await UserModel.findUserByEmail(userData.email);
     if (existingUser) {
@@ -47,6 +49,7 @@ const registerUser = async (userData) => {
         ...userData,
         password: hashedPassword,
     });
+    (0, email_1.sendEmail)(user.email, 'Welcome to LocalGuide!', (0, emailTemplates_1.welcomeEmail)(user.name, user.role));
     const token = (0, jwt_1.generateToken)({
         id: user.id,
         email: user.email,

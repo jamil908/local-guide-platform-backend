@@ -1,62 +1,55 @@
+"use strict";
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.emailService = exports.EmailService = exports.emailTransporter = void 0;
 // src/config/email.ts
-import nodemailer from 'nodemailer';
-
-export const emailTransporter = nodemailer.createTransport({
-  host: process.env.EMAIL_HOST || 'smtp.gmail.com',
-  port: parseInt(process.env.EMAIL_PORT || '587'),
-  secure: false, // true for 465, false for other ports
-  auth: {
-    user: process.env.EMAIL_USER,
-    pass: process.env.EMAIL_PASSWORD,
-  },
+const nodemailer_1 = __importDefault(require("nodemailer"));
+exports.emailTransporter = nodemailer_1.default.createTransport({
+    host: process.env.EMAIL_HOST || 'smtp.gmail.com',
+    port: parseInt(process.env.EMAIL_PORT || '587'),
+    secure: false, // true for 465, false for other ports
+    auth: {
+        user: process.env.EMAIL_USER,
+        pass: process.env.EMAIL_PASSWORD,
+    },
 });
-
 // Verify email configuration
-emailTransporter.verify((error, success) => {
-  if (error) {
-    console.error('❌ Email configuration error:', error);
-  } else {
-    console.log('✅ Email service is ready');
-  }
-});
-
-// src/utils/emailService.ts
-import { emailTransporter } from '../config/email';
-
-interface EmailOptions {
-  to: string;
-  subject: string;
-  html: string;
-  text?: string;
-}
-
-export class EmailService {
-  private from: string;
-
-  constructor() {
-    this.from = process.env.EMAIL_FROM || 'LocalGuide <noreply@localguide.com>';
-  }
-
-  async sendEmail(options: EmailOptions): Promise<void> {
-    try {
-      await emailTransporter.sendMail({
-        from: this.from,
-        to: options.to,
-        subject: options.subject,
-        html: options.html,
-        text: options.text,
-      });
-      console.log(`✅ Email sent to ${options.to}`);
-    } catch (error) {
-      console.error('❌ Error sending email:', error);
-      throw new Error('Failed to send email');
+exports.emailTransporter.verify((error, success) => {
+    if (error) {
+        console.error('❌ Email configuration error:', error);
     }
-  }
-
-  // Welcome email for new users
-  async sendWelcomeEmail(email: string, name: string, role: string): Promise<void> {
-    const subject = 'Welcome to LocalGuide!';
-    const html = `
+    else {
+        console.log('✅ Email service is ready');
+    }
+});
+// src/utils/emailService.ts
+const email_1 = require("../config/email");
+class EmailService {
+    constructor() {
+        this.from = process.env.EMAIL_FROM || 'LocalGuide <noreply@localguide.com>';
+    }
+    async sendEmail(options) {
+        try {
+            await exports.emailTransporter.sendMail({
+                from: this.from,
+                to: options.to,
+                subject: options.subject,
+                html: options.html,
+                text: options.text,
+            });
+            console.log(`✅ Email sent to ${options.to}`);
+        }
+        catch (error) {
+            console.error('❌ Error sending email:', error);
+            throw new Error('Failed to send email');
+        }
+    }
+    // Welcome email for new users
+    async sendWelcomeEmail(email, name, role) {
+        const subject = 'Welcome to LocalGuide!';
+        const html = `
       <!DOCTYPE html>
       <html>
       <head>
@@ -78,21 +71,19 @@ export class EmailService {
             <h2>Hello ${name}!</h2>
             <p>Thank you for joining LocalGuide as a <strong>${role}</strong>.</p>
             
-            ${role === 'guide' 
-              ? `<p>You can now start creating tour listings and connecting with travelers from around the world. Share your local knowledge and earn money doing what you love!</p>`
-              : `<p>You're all set to explore amazing tours with local guides. Discover authentic experiences and hidden gems in cities around the world!</p>`
-            }
+            ${role === 'guide'
+            ? `<p>You can now start creating tour listings and connecting with travelers from around the world. Share your local knowledge and earn money doing what you love!</p>`
+            : `<p>You're all set to explore amazing tours with local guides. Discover authentic experiences and hidden gems in cities around the world!</p>`}
             
             <p>Here's what you can do next:</p>
             <ul>
               ${role === 'guide'
-                ? `<li>Complete your profile with expertise and bio</li>
+            ? `<li>Complete your profile with expertise and bio</li>
                    <li>Create your first tour listing</li>
                    <li>Set your availability and rates</li>`
-                : `<li>Browse available tours in your destination</li>
+            : `<li>Browse available tours in your destination</li>
                    <li>Book your first local experience</li>
-                   <li>Connect with verified local guides</li>`
-              }
+                   <li>Connect with verified local guides</li>`}
             </ul>
             
             <a href="${process.env.FRONTEND_URL}" class="button">Get Started</a>
@@ -105,20 +96,12 @@ export class EmailService {
       </body>
       </html>
     `;
-
-    await this.sendEmail({ to: email, subject, html });
-  }
-
-  // Booking confirmation for tourist
-  async sendBookingConfirmationToTourist(
-    email: string,
-    name: string,
-    tourTitle: string,
-    bookingDate: string,
-    guideName: string
-  ): Promise<void> {
-    const subject = 'Booking Request Sent Successfully!';
-    const html = `
+        await this.sendEmail({ to: email, subject, html });
+    }
+    // Booking confirmation for tourist
+    async sendBookingConfirmationToTourist(email, name, tourTitle, bookingDate, guideName) {
+        const subject = 'Booking Request Sent Successfully!';
+        const html = `
       <!DOCTYPE html>
       <html>
       <head>
@@ -153,12 +136,12 @@ export class EmailService {
               </div>
               <div class="detail-row">
                 <strong>Date:</strong>
-                <span>${new Date(bookingDate).toLocaleDateString('en-US', { 
-                  weekday: 'long', 
-                  year: 'numeric', 
-                  month: 'long', 
-                  day: 'numeric' 
-                })}</span>
+                <span>${new Date(bookingDate).toLocaleDateString('en-US', {
+            weekday: 'long',
+            year: 'numeric',
+            month: 'long',
+            day: 'numeric'
+        })}</span>
               </div>
               <div class="detail-row">
                 <strong>Status:</strong>
@@ -174,22 +157,12 @@ export class EmailService {
       </body>
       </html>
     `;
-
-    await this.sendEmail({ to: email, subject, html });
-  }
-
-  // New booking notification for guide
-  async sendNewBookingNotificationToGuide(
-    email: string,
-    guideName: string,
-    tourTitle: string,
-    touristName: string,
-    bookingDate: string,
-    numberOfPeople: number,
-    totalAmount: number
-  ): Promise<void> {
-    const subject = '🔔 New Booking Request Received!';
-    const html = `
+        await this.sendEmail({ to: email, subject, html });
+    }
+    // New booking notification for guide
+    async sendNewBookingNotificationToGuide(email, guideName, tourTitle, touristName, bookingDate, numberOfPeople, totalAmount) {
+        const subject = '🔔 New Booking Request Received!';
+        const html = `
       <!DOCTYPE html>
       <html>
       <head>
@@ -225,12 +198,12 @@ export class EmailService {
               </div>
               <div class="detail-row">
                 <strong>Date:</strong>
-                <span>${new Date(bookingDate).toLocaleDateString('en-US', { 
-                  weekday: 'long', 
-                  year: 'numeric', 
-                  month: 'long', 
-                  day: 'numeric' 
-                })}</span>
+                <span>${new Date(bookingDate).toLocaleDateString('en-US', {
+            weekday: 'long',
+            year: 'numeric',
+            month: 'long',
+            day: 'numeric'
+        })}</span>
               </div>
               <div class="detail-row">
                 <strong>Number of People:</strong>
@@ -252,21 +225,12 @@ export class EmailService {
       </body>
       </html>
     `;
-
-    await this.sendEmail({ to: email, subject, html });
-  }
-
-  // Booking accepted notification for tourist
-  async sendBookingAcceptedToTourist(
-    email: string,
-    touristName: string,
-    tourTitle: string,
-    guideName: string,
-    bookingDate: string,
-    bookingId: string
-  ): Promise<void> {
-    const subject = '🎉 Your Booking Has Been Accepted!';
-    const html = `
+        await this.sendEmail({ to: email, subject, html });
+    }
+    // Booking accepted notification for tourist
+    async sendBookingAcceptedToTourist(email, touristName, tourTitle, guideName, bookingDate, bookingId) {
+        const subject = '🎉 Your Booking Has Been Accepted!';
+        const html = `
       <!DOCTYPE html>
       <html>
       <head>
@@ -292,12 +256,12 @@ export class EmailService {
             </div>
             
             <p><strong>Tour:</strong> ${tourTitle}</p>
-            <p><strong>Date:</strong> ${new Date(bookingDate).toLocaleDateString('en-US', { 
-              weekday: 'long', 
-              year: 'numeric', 
-              month: 'long', 
-              day: 'numeric' 
-            })}</p>
+            <p><strong>Date:</strong> ${new Date(bookingDate).toLocaleDateString('en-US', {
+            weekday: 'long',
+            year: 'numeric',
+            month: 'long',
+            day: 'numeric'
+        })}</p>
             
             <p>Next steps:</p>
             <ul>
@@ -312,20 +276,12 @@ export class EmailService {
       </body>
       </html>
     `;
-
-    await this.sendEmail({ to: email, subject, html });
-  }
-
-  // Payment successful notification
-  async sendPaymentSuccessEmail(
-    email: string,
-    name: string,
-    tourTitle: string,
-    amount: number,
-    transactionId: string
-  ): Promise<void> {
-    const subject = '💳 Payment Successful - Booking Confirmed!';
-    const html = `
+        await this.sendEmail({ to: email, subject, html });
+    }
+    // Payment successful notification
+    async sendPaymentSuccessEmail(email, name, tourTitle, amount, transactionId) {
+        const subject = '💳 Payment Successful - Booking Confirmed!';
+        const html = `
       <!DOCTYPE html>
       <html>
       <head>
@@ -360,20 +316,12 @@ export class EmailService {
       </body>
       </html>
     `;
-
-    await this.sendEmail({ to: email, subject, html });
-  }
-
-  // Review reminder email
-  async sendReviewReminderEmail(
-    email: string,
-    name: string,
-    tourTitle: string,
-    guideName: string,
-    bookingId: string
-  ): Promise<void> {
-    const subject = '⭐ How was your tour? Leave a review!';
-    const html = `
+        await this.sendEmail({ to: email, subject, html });
+    }
+    // Review reminder email
+    async sendReviewReminderEmail(email, name, tourTitle, guideName, bookingId) {
+        const subject = '⭐ How was your tour? Leave a review!';
+        const html = `
       <!DOCTYPE html>
       <html>
       <head>
@@ -409,20 +357,12 @@ export class EmailService {
       </body>
       </html>
     `;
-
-    await this.sendEmail({ to: email, subject, html });
-  }
-
-  // Booking cancellation notification
-  async sendBookingCancellationEmail(
-    email: string,
-    name: string,
-    tourTitle: string,
-    bookingDate: string,
-    cancelledBy: string
-  ): Promise<void> {
-    const subject = 'Booking Cancelled';
-    const html = `
+        await this.sendEmail({ to: email, subject, html });
+    }
+    // Booking cancellation notification
+    async sendBookingCancellationEmail(email, name, tourTitle, bookingDate, cancelledBy) {
+        const subject = 'Booking Cancelled';
+        const html = `
       <!DOCTYPE html>
       <html>
       <head>
@@ -450,9 +390,8 @@ export class EmailService {
       </body>
       </html>
     `;
-
-    await this.sendEmail({ to: email, subject, html });
-  }
+        await this.sendEmail({ to: email, subject, html });
+    }
 }
-
-export const emailService = new EmailService();
+exports.EmailService = EmailService;
+exports.emailService = new EmailService();

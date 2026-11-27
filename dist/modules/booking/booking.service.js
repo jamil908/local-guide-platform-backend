@@ -36,10 +36,19 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.updatePaymentStatusService = exports.cancelBookingService = exports.getAllBookingsService = exports.getBookingsByGuideService = exports.getBookingsByTouristService = exports.updateBookingStatusService = exports.getBookingByIdService = exports.createBookingService = void 0;
 const BookingModel = __importStar(require("./booking.model"));
 const client_1 = require("@prisma/client");
+const email_1 = require("../../utils/email");
+const emailTemplates_1 = require("../../utils/emailTemplates");
+const emailTemplates_2 = require("../../utils/emailTemplates");
 const createBookingService = async (bookingData) => {
-    return await BookingModel.createBooking(bookingData);
+    const booking = await BookingModel.createBooking(bookingData);
+    // booking.guide, booking.tourist, booking.listing already include kora ache
+    (0, email_1.sendEmail)(booking.guide.email, 'New Booking Request', (0, emailTemplates_1.bookingRequestEmail)(booking.guide.name, booking.tourist.name, booking.listing.title, new Date(booking.bookingDate).toDateString(), booking.numberOfPeople));
+    return booking;
 };
 exports.createBookingService = createBookingService;
+// export const createBookingService = async (bookingData: any) => {
+//   return await BookingModel.createBooking(bookingData);
+// };
 const getBookingByIdService = async (id) => {
     const booking = await BookingModel.getBookingById(id);
     if (!booking) {
@@ -49,7 +58,9 @@ const getBookingByIdService = async (id) => {
 };
 exports.getBookingByIdService = getBookingByIdService;
 const updateBookingStatusService = async (id, status) => {
-    return await BookingModel.updateBookingStatus(id, status);
+    const booking = await BookingModel.updateBookingStatus(id, status);
+    (0, email_1.sendEmail)(booking.tourist.email, `Booking ${status}`, (0, emailTemplates_2.bookingStatusEmail)(booking.tourist.name, booking.listing.title, status));
+    return booking;
 };
 exports.updateBookingStatusService = updateBookingStatusService;
 const getBookingsByTouristService = async (touristId) => {

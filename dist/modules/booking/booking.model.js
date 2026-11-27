@@ -48,6 +48,10 @@ const updateBookingStatus = async (id, status) => {
     return await prisma_1.default.booking.update({
         where: { id },
         data: { status },
+        include: {
+            tourist: { select: { name: true, email: true } },
+            listing: { select: { title: true } },
+        },
     });
 };
 exports.updateBookingStatus = updateBookingStatus;

@@ -8,6 +8,8 @@ exports.refundPayment = exports.handlePaymentCancel = exports.handlePaymentFail 
 // Manual SSLCommerz implementation using direct HTTP requests
 // backend/src/modules/payment/payment.service.ts
 const prisma_1 = __importDefault(require("../../config/prisma"));
+const email_1 = require("../../utils/email");
+const emailTemplates_1 = require("../../utils/emailTemplates");
 const store_id = process.env.SSLCOMMERZ_STORE_ID;
 const store_passwd = process.env.SSLCOMMERZ_STORE_PASSWORD;
 const is_live = process.env.SSLCOMMERZ_IS_LIVE === 'true';
@@ -180,6 +182,13 @@ const handlePaymentSuccess = async (paymentData) => {
                     status: 'CONFIRMED',
                 },
             });
+            const fullBooking = await prisma_1.default.booking.findUnique({
+                where: { id: bookingId },
+                include: { tourist: true, listing: true },
+            });
+            if (fullBooking) {
+                (0, email_1.sendEmail)(fullBooking.tourist.email, 'Payment Successful', (0, emailTemplates_1.paymentSuccessEmail)(fullBooking.tourist.name, fullBooking.listing.title, fullBooking.totalAmount, tran_id));
+            }
             console.log('Payment successful for booking:', bookingId);
             return {
                 success: true,
