@@ -4,6 +4,8 @@
 // Manual SSLCommerz implementation using direct HTTP requests
 // backend/src/modules/payment/payment.service.ts
 import prisma from '../../config/prisma';
+import { sendEmail } from '../../utils/email';
+import { paymentSuccessEmail } from '../../utils/emailTemplates';
 
 const store_id = process.env.SSLCOMMERZ_STORE_ID!;
 const store_passwd = process.env.SSLCOMMERZ_STORE_PASSWORD!;
@@ -202,6 +204,23 @@ export const handlePaymentSuccess = async (paymentData: any) => {
           status: 'CONFIRMED',
         },
       });
+      const fullBooking = await prisma.booking.findUnique({
+  where: { id: bookingId },
+  include: { tourist: true, listing: true },
+});
+
+if (fullBooking) {
+  sendEmail(
+    fullBooking.tourist.email,
+    'Payment Successful',
+    paymentSuccessEmail(
+      fullBooking.tourist.name,
+      fullBooking.listing.title,
+      fullBooking.totalAmount,
+      tran_id
+    )
+  );
+}
 
       console.log('Payment successful for booking:', bookingId);
 

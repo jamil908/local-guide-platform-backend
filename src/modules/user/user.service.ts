@@ -2,7 +2,8 @@ import { hashPassword, comparePassword } from '../../utils/bcrypt';
 import { generateToken } from '../../utils/jwt';
 import * as UserModel from './user.model';
 import { UserRole } from '@prisma/client';
-
+import { sendEmail } from '../../utils/email';
+import { welcomeEmail } from '../../utils/emailTemplates';
 export const registerUser = async (userData: {
   email: string;
   password: string;
@@ -19,7 +20,7 @@ export const registerUser = async (userData: {
     ...userData,
     password: hashedPassword,
   });
-
+sendEmail(user.email, 'Welcome to LocalGuide!', welcomeEmail(user.name, user.role));
   const token = generateToken({
     id: user.id,
     email: user.email,

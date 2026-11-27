@@ -1,19 +1,63 @@
+
 import { Request, Response, NextFunction } from 'express';
+
+export class AppError extends Error {
+  statusCode: number;
+  isOperational: boolean;
+
+  constructor(message: string, statusCode: number) {
+    super(message);
+    this.statusCode = statusCode;
+    this.isOperational = true;
+
+    Error.captureStackTrace(this, this.constructor);
+  }
+}
 
 export const errorHandler = (
   err: any,
   req: Request,
   res: Response,
   next: NextFunction
-) => {
-  console.error('Error:', err);
+): void => {
+  err.statusCode = err.statusCode || 500;
+  err.message = err.message || 'Internal Server Error';
 
-  const statusCode = err.statusCode || 500;
-  const message = err.message || 'Internal Server Error';
+  // MongoDB duplicate key error
+  if (err.code === 11000) {
+    const field = Object.keys(err.keyValue)[0];
+    err.message = `${field} already exists`;
+    err.statusCode = 400;
+  }
 
-  res.status(statusCode).json({
+  // MongoDB validation error
+  if (err.name === 'ValidationError') {
+    const errors = Object.values(err.errors).map((e: any) => e.message);
+    err.message = errors.join(', ');
+    err.statusCode = 400;
+  }
+
+  // JWT errors
+  if (err.name === 'JsonWebTokenError') {
+    err.message = 'Invalid token';
+    err.statusCode = 401;
+  }
+
+  if (err.name === 'TokenExpiredError') {
+    err.message = 'Token expired';
+    err.statusCode = 401;
+  }
+
+  res.status(err.statusCode).json({
     success: false,
-    message,
+    message: err.message,
     ...(process.env.NODE_ENV === 'development' && { stack: err.stack }),
+  });
+};
+
+export const notFound = (req: Request, res: Response): void => {
+  res.status(404).json({
+    success: false,
+    message: `Route ${req.originalUrl} not found`,
   });
 };

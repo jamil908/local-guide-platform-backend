@@ -40,16 +40,16 @@ export const getBookingById = async (id: string) => {
   });
 };
 
-export const updateBookingStatus = async (
-  id: string,
-  status: BookingStatus
-) => {
+export const updateBookingStatus = async (id: string, status: BookingStatus) => {
   return await prisma.booking.update({
     where: { id },
     data: { status },
+    include: {
+      tourist: { select: { name: true, email: true } },
+      listing: { select: { title: true } },
+    },
   });
 };
-
 export const getBookingsByTourist = async (touristId: string) => {
   return await prisma.booking.findMany({
     where: { touristId },

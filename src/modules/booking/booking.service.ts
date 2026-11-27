@@ -1,9 +1,30 @@
 import * as BookingModel from './booking.model';
 import { BookingStatus } from '@prisma/client';
+import { sendEmail } from '../../utils/email';
+import { bookingRequestEmail } from '../../utils/emailTemplates';
+import { bookingStatusEmail } from '../../utils/emailTemplates';
 
 export const createBookingService = async (bookingData: any) => {
-  return await BookingModel.createBooking(bookingData);
+  const booking = await BookingModel.createBooking(bookingData);
+
+  // booking.guide, booking.tourist, booking.listing already include kora ache
+  sendEmail(
+    booking.guide.email,
+    'New Booking Request',
+    bookingRequestEmail(
+      booking.guide.name,
+      booking.tourist.name,
+      booking.listing.title,
+      new Date(booking.bookingDate).toDateString(),
+      booking.numberOfPeople
+    )
+  );
+
+  return booking;
 };
+// export const createBookingService = async (bookingData: any) => {
+//   return await BookingModel.createBooking(bookingData);
+// };
 
 export const getBookingByIdService = async (id: string) => {
   const booking = await BookingModel.getBookingById(id);
@@ -13,11 +34,16 @@ export const getBookingByIdService = async (id: string) => {
   return booking;
 };
 
-export const updateBookingStatusService = async (
-  id: string,
-  status: BookingStatus
-) => {
-  return await BookingModel.updateBookingStatus(id, status);
+export const updateBookingStatusService = async (id: string, status: BookingStatus) => {
+  const booking = await BookingModel.updateBookingStatus(id, status);
+
+  sendEmail(
+    booking.tourist.email,
+    `Booking ${status}`,
+    bookingStatusEmail(booking.tourist.name, booking.listing.title, status)
+  );
+
+  return booking;
 };
 
 export const getBookingsByTouristService = async (touristId: string) => {
